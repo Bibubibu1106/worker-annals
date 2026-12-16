@@ -1,0 +1,25 @@
+{
+  "name": "打工人本纪 · 个人数据中心",
+  "short_name": "打工人本纪",
+  "description": "秉笔直书的个人打工编年史与数据中心看板：打卡工时拆解、周报月报俸禄核算、年终大典与多朝代跨公司追踪",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0e0c0a",
+  "theme_color": "#0e0c0a",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

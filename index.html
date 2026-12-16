@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>打工人本纪 · 个人数据中心</title>
+  <meta name="theme-color" content="#0e0c0a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body data-theme="imperial">
+  <!-- 顶部指挥中心状态栏 -->
+  <header class="hud-header">
+    <div class="hud-header-inner">
+      <div class="brand-area">
+        <div class="brand-seal">纪</div>
+        <div>
+          <div class="brand-title">
+            <h1>《打工人本纪》</h1>
+            <span class="brand-sub" id="headerSubtitle">史官数据中心 · 秉笔直书</span>
+          </div>
+          <div class="small muted mono" id="liveClockLine">正在校准天时...</div>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <select id="dynastySelect" class="hud-pill" title="切换朝代 / 任职公司"></select>
+        <button id="themeToggleBtn" class="hud-pill" title="切换昼夜大屏主题">
+          <span id="themeIcon">🌞</span>
+          <span id="themeLabel">自动 · 玄墨鎏金</span>
+        </button>
+        <button id="syncStatusPill" class="hud-pill" title="前往藏书阁查看同步与备份">
+          <span class="live-dot" id="syncDot"></span>
+          <span id="syncLabel">本地守藏</span>
+        </button>
+        <button id="quickExportXlsxBtn" class="hud-pill" title="一键导出标准多Sheet Excel">
+          📊 导出 Excel
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 桌面端导航栏 -->
+  <nav class="desktop-nav">
+    <div class="tab-strip" id="desktopTabs">
+      <button class="nav-tab active" data-view="dashboard">🔭 观星台 · 数据中心</button>
+      <button class="nav-tab" data-view="daily">📜 起居录 · 每日记事</button>
+      <button class="nav-tab" data-view="reports">📑 奏折阁 · 周/月/年终</button>
+      <button class="nav-tab" data-view="dynasty">👑 朝代志 · 换公司定制</button>
+      <button class="nav-tab" data-view="vault">☁️ 藏书阁 · 云盘/备份/导出</button>
+    </div>
+    <div class="small muted mono" id="activeDynastyMeta"></div>
+  </nav>
+
+  <main class="main-shell">
+    <!-- 演示数据提示条 -->
+    <div id="demoBanner" class="demo-banner" style="display:none;">
+      <div>
+        <strong>✨ 当前正展示「示范朝代」演示数据</strong>
+        <span class="muted">—— 方便你直观体验数据中心看板、周/月报与 Excel 导出。随时可一键清空，正式开启你自己的《打工人本纪》！</span>
+      </div>
+      <button id="clearDemoBtn" class="btn btn-primary btn-sm">🧹 清空演示数据，正式开卷</button>
+    </div>
+
+    <!-- 1. 观星台 · 数据中心 -->
+    <section id="view-dashboard" class="view-section active">
+      <!-- 实时遥测与今日一键打卡 -->
+      <div class="telemetry-bar">
+        <div class="hud-card">
+          <div class="card-head">
+            <div class="card-title"><span class="live-dot"></span> 今日当值遥测</div>
+            <span class="tag-badge mono" id="todayDateBadge"></span>
+          </div>
+          <div class="flex-between">
+            <div>
+              <div class="kpi-val accent" id="todayShiftClock">0.00h</div>
+              <div class="small muted" id="todayShiftSub">今日累计 Tot · 点击右侧直接打卡</div>
+            </div>
+            <div style="text-align:right;">
+              <div class="tag-badge" id="todayAttBadge">正常全勤</div>
+              <div class="small muted mt-8" id="todayMoodBadge">精神：心如止水</div>
+            </div>
+          </div>
+          <div class="comp-bar" id="todayMiniBar"></div>
+          <div class="flex-between small muted">
+            <span id="todayCompText">尚未拆解今日模块</span>
+            <button class="btn btn-sm" id="jumpTodayLogBtn">去完善今日起居录 →</button>
+          </div>
+        </div>
+
+        <div class="hud-card">
+          <div class="card-head">
+            <div class="card-title">⏱️ 今日四时极速打卡</div>
+            <span class="card-sub">点一下自动按当前时间打卡（也可在起居录微调）</span>
+          </div>
+          <div class="punch-grid">
+            <button class="punch-btn" data-punch="morningIn">
+              <span class="punch-label">🌅 早入朝（早打卡）</span>
+              <span class="punch-time" id="dashPunchMorning">--:--</span>
+            </button>
+            <button class="punch-btn" data-punch="lunchOut">
+              <span class="punch-label">🍜 午膳休朝（午饭）</span>
+              <span class="punch-time" id="dashPunchLunchOut">--:--</span>
+            </button>
+            <button class="punch-btn" data-punch="afternoonIn">
+              <span class="punch-label">☀️ 午后复朝（午上班）</span>
+              <span class="punch-time" id="dashPunchAfternoonIn">--:--</span>
+            </button>
+            <button class="punch-btn" data-punch="eveningOut">
+              <span class="punch-label">🌙 退朝归隐（下班）</span>
+              <span class="punch-time" id="dashPunchEveningOut">--:--</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 个核心 KPI -->
+      <div class="kpi-grid">
+        <div class="hud-card kpi-card">
+          <div class="kpi-label"><span>本月在岗总工时 (Tot)</span><span>⏳</span></div>
+          <div class="kpi-val accent" id="kpiMonthHours">0.00h</div>
+          <div class="kpi-foot" id="kpiMonthAvg">出勤 0 天 · 日均 0.00h</div>
+        </div>
+        <div class="hud-card kpi-card">
+          <div class="kpi-label"><span>本月真实时薪 (实发÷工时)</span><span>🪙</span></div>
+          <div class="kpi-val good" id="kpiHourlyWage">¥0.00</div>
+          <div class="kpi-foot" id="kpiWageSub">本月实发 ¥0.00</div>
+        </div>
+        <div class="hud-card kpi-card">
+          <div class="kpi-label"><span>头号耗时去向</span><span>🧭</span></div>
+          <div class="kpi-val" id="kpiTopModule">--</div>
+          <div class="kpi-foot" id="kpiTopModuleSub">会议与各项目占比追踪</div>
+        </div>
+        <div class="hud-card kpi-card">
+          <div class="kpi-label"><span>精神晴雨与出勤率</span><span>🧠</span></div>
+          <div class="kpi-val" id="kpiTopMood">--</div>
+          <div class="kpi-foot" id="kpiMoodSub">全勤 0 / 半天 0 / 请假 0</div>
+        </div>
+      </div>
+
+      <!-- 年度热力图 -->
+      <div class="hud-card mb-12">
+        <div class="card-head">
+          <div class="card-title">🗓️ 全年出勤与工时热力矩阵</div>
+          <div class="flex-gap">
+            <select id="dashYearSelect" class="hud-pill"></select>
+            <span class="small muted">悬停看详情 · 点击任意方格跳转该日</span>
+          </div>
+        </div>
+        <div class="heatmap-scroll" id="yearHeatmapWrap"></div>
+        <div class="flex-gap small muted mt-8">
+          <span>图例：</span>
+          <span>🟩 6~8.5h</span>
+          <span>🟨 8.5~10h</span>
+          <span>🟥 ≥10h(爆肝)</span>
+          <span>🟧 半天班</span>
+          <span>🟦 请假/节假</span>
+        </div>
+      </div>
+
+      <!-- 中段双图：每日构成堆叠 + 本月环形占比 -->
+      <div class="dash-grid-2">
+        <div class="hud-card">
+          <div class="card-head">
+            <div class="card-title">📊 近期每日 Tot 工时构成趋势</div>
+            <span class="card-sub">红虚线 = 8小时基准线</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="dailyStackedCanvas" class="chart-canvas"></canvas>
+          </div>
+        </div>
+        <div class="hud-card">
+          <div class="card-head">
+            <div class="card-title">🍩 本月工时组成拆解</div>
+            <span class="card-sub" id="donutMonthLabel"></span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="moduleDonutCanvas" class="chart-canvas"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- 下段双图：月度俸禄与真实时薪走势 + 精神状态 & 最新奇闻 -->
+      <div class="dash-grid-equal">
+        <div class="hud-card">
+          <div class="card-head">
+            <div class="card-title">📈 年度月薪与真实时薪走势</div>
+            <span class="card-sub">柱状 = 实发到手 · 折线 = 真实时薪</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="salaryTrendCanvas" class="chart-canvas"></canvas>
+          </div>
+        </div>
+        <div class="hud-card">
+          <div class="card-head">
+            <div class="card-title">🏮 本朝精神状态 & 最新奇闻逸事</div>
+            <button class="btn btn-sm" id="dashGotoAnecdoteBtn">全部奇闻 →</button>
+          </div>
+          <div id="dashMoodBars" class="mb-12"></div>
+          <div id="dashLatestAnecdotes" class="anecdote-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 起居录 · 每日记事 -->
+    <section id="view-daily" class="view-section">
+      <div class="form-grid-2">
+        <!-- 左侧：今日/指定日期表单 -->
+        <div class="hud-card">
+          <div class="card-head">
+            <div class="card-title">📜 史官起居注录入</div>
+            <div class="flex-gap">
+              <button class="btn btn-sm" id="prevDayBtn">◀ 前一日</button>
+              <input type="date" id="logDateInput" class="input" style="width:auto;padding:5px 9px;" />
+              <button class="btn btn-sm" id="nextDayBtn">后一日 ▶</button>
+              <button class="btn btn-sm" id="todayDayBtn">今日</button>
+            </div>
+          </div>
+
+          <div class="field mb-12">
+            <label>出勤状态（正常 / 半天 / 请假）</label>
+            <div class="chip-group" id="attendanceChips"></div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label>早入朝 <button type="button" class="btn btn-sm" data-now="morningIn">此刻</button></label>
+              <input type="time" id="inMorning" class="input mono" />
+            </div>
+            <div class="field">
+              <label>午膳休朝 <button type="button" class="btn btn-sm" data-now="lunchOut">此刻</button></label>
+              <input type="time" id="inLunchOut" class="input mono" />
+            </div>
+            <div class="field">
+              <label>午后复朝 <button type="button" class="btn btn-sm" data-now="afternoonIn">此刻</button></label>
+              <input type="time" id="inAfternoonIn" class="input mono" />
+            </div>
+            <div class="field">
+              <label>退朝 <button type="button" class="btn btn-sm" data-now="eveningOut">此刻</button></label>
+              <input type="time" id="inEveningOut" class="input mono" />
+            </div>
+          </div>
+
+          <div class="hud-card mb-12" style="padding:12px 14px;background:var(--bg-card-2);">
+            <div class="flex-between">
+              <div>
+                <div class="small muted">根据打卡自动核算今日 Tot 总时长</div>
+                <div class="mono" style="font-size:20px;font-weight:700;color:var(--accent);" id="calcTotDisplay">0.00 小时</div>
+              </div>
+              <div class="field" style="width:140px;">
+                <label>手动覆盖 Tot (h)</label>
+                <input type="number" step="0.05" min="0" max="24" id="inTotOverride" class="input mono" placeholder="留空则自动算" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 会议台账 -->
+          <div class="field mb-12">
+            <label>
+              <span>🗣️ 开了什么会议 + 会议时长 (小时)</span>
+              <button type="button" class="btn btn-sm" id="addMeetingBtn">+ 添加一场会</button>
+            </label>
+            <div id="meetingsContainer"></div>
+          </div>
+
+          <!-- Tot 时长组成（按小时） -->
+          <div class="field mb-12">
+            <label>
+              <span>🧩 今日 Tot 时长组成（单位：小时 h）</span>
+              <span class="mono small" id="compRemainLabel">剩余机动：0.00h</span>
+            </label>
+            <div class="field-row" id="moduleInputsRow"></div>
+            <div class="comp-bar" id="dailyFormCompBar"></div>
+          </div>
+
+          <div class="field mb-12">
+            <label>🧠 今日精神状态</label>
+            <div class="chip-group" id="moodChips"></div>
+          </div>
+
+          <div class="field mb-12">
+            <label>🎭 奇闻逸事 / 太史公曰</label>
+            <textarea id="inAnecdote" class="input" placeholder="秉笔直书：今天谁又画大饼、需求改了第几版、碰上什么离谱或好笑的事..."></textarea>
+          </div>
+
+          <div class="flex-between">
+            <button type="button" class="btn btn-danger btn-sm" id="deleteDayBtn">🗑️ 删除此日记录</button>
+            <div class="flex-gap">
+              <button type="button" class="btn" id="pinHighlightBtn">⭐ 收入年度大事记</button>
+              <button type="button" class="btn btn-primary" id="saveDayBtn">💾 保存本日史料</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧：史料流水与奇闻检索 -->
+        <div class="hud-card">
+          <div class="card-head">
+            <div class="card-title">🔍 往期起居录与奇闻检索</div>
+            <span class="card-sub" id="historyCountLabel">共 0 条</span>
+          </div>
+          <div class="field-row">
+            <input type="text" id="searchAnecdoteInput" class="input" placeholder="搜关键词：如 奇闻、会议名、甩锅..." />
+            <select id="filterAttSelect" class="input">
+              <option value="">全部出勤状态</option>
+            </select>
+            <select id="filterMoodSelect" class="input">
+              <option value="">全部精神状态</option>
+            </select>
+          </div>
+          <div id="historyRecordList" class="anecdote-list" style="max-height:660px;overflow-y:auto;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 奏折阁 · 周报 / 月报与俸禄 / 年终大典 -->
+    <section id="view-reports" class="view-section">
+      <div class="subtabs" id="reportSubtabs">
+        <button class="chip-btn active" data-rtab="weekly">📅 周报奏折</button>
+        <button class="chip-btn" data-rtab="monthly">🪙 月报与俸禄账本</button>
+        <button class="chip-btn" data-rtab="annual">🏆 年终大典与跨朝对比</button>
+      </div>
+
+      <!-- 周报 -->
+      <div id="rtab-weekly" class="rtab-panel">
+        <div class="hud-card mb-12">
+          <div class="card-head">
+            <div class="card-title">📅 每周汇总奏折</div>
+            <div class="flex-gap">
+              <select id="weeklySelect" class="input" style="width:auto;"></select>
+              <button class="btn btn-primary btn-sm" id="copyWeeklyReportBtn">📋 一键复制周报文本</button>
+            </div>
+          </div>
+          <div id="weeklyReportBody"></div>
+        </div>
+      </div>
+
+      <!-- 月报与俸禄 -->
+      <div id="rtab-monthly" class="rtab-panel" style="display:none;">
+        <div class="form-grid-2 mb-12">
+          <div class="hud-card">
+            <div class="card-head">
+              <div class="card-title">📊 本月出勤与工时奏折</div>
+              <input type="month" id="monthlyPicker" class="input" style="width:auto;padding:5px 9px;" />
+            </div>
+            <div id="monthlyWorkSummary"></div>
+          </div>
+          <div class="hud-card">
+            <div class="card-head">
+              <div class="card-title">🪙 本月俸禄构成与真实时薪</div>
+              <span class="card-sub">自动关联本月总工时</span>
+            </div>
+            <div id="salaryFormFields" class="field-row"></div>
+            <div class="field mb-12">
+              <label>俸禄备注（如年终奖/调薪说明）</label>
+              <input type="text" id="salaryNoteInput" class="input" placeholder="可选：记录本月发薪说明" />
+            </div>
+            <div class="hud-card mb-12" style="padding:12px 14px;background:var(--bg-card-2);" id="salaryCalcBox"></div>
+            <div style="text-align:right;">
+              <button class="btn btn-primary" id="saveSalaryBtn">💾 保存本月俸禄</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-card">
+          <div class="card-head">
+            <div class="card-title">📒 全年月度工时与俸禄总览表</div>
+            <select id="monthlyYearTableSelect" class="hud-pill"></select>
+          </div>
+          <div class="data-table-wrap" id="monthlyOverviewTableWrap"></div>
+        </div>
+      </div>
+
+      <!-- 年终大典 -->
+      <div id="rtab-annual" class="rtab-panel" style="display:none;">
+        <div class="hud-card mb-12">
+          <div class="card-head">
+            <div class="card-title">🏆 年终大典 · 年度总结</div>
+            <div class="flex-gap">
+              <select id="annualYearSelect" class="hud-pill"></select>
+              <button class="btn btn-primary btn-sm" id="exportAnnualXlsxBtn">📊 导出本朝完整 Excel</button>
+            </div>
+          </div>
+          <div id="annualSummaryGrid"></div>
+        </div>
+
+        <div class="dash-grid-equal">
+          <div class="hud-card">
+            <div class="card-head">
+              <div class="card-title">⭐ 年度十大事记 / 奇闻榜</div>
+              <button class="btn btn-sm" id="addManualHighlightBtn">+ 手动记一条</button>
+            </div>
+            <div id="annualHighlightsList" class="anecdote-list"></div>
+          </div>
+          <div class="hud-card">
+            <div class="card-head">
+              <div class="card-title">🏛️ 跨朝代（历任公司）对比档案</div>
+              <span class="card-sub">跳槽不丢账，十年不断档</span>
+            </div>
+            <div class="data-table-wrap" id="crossDynastyTableWrap"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 朝代志 · 换公司与自定义模块 -->
+    <section id="view-dynasty" class="view-section">
+      <div class="form-grid-2">
+        <div class="hud-card">
+          <div class="card-head">
+            <div class="card-title">👑 当前朝代典制配置</div>
+            <button class="btn btn-primary btn-sm" id="newDynastyBtn">✨ 跳槽开新朝</button>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>朝代称号</label>
+              <input type="text" id="dynTitleInput" class="input" placeholder="如：第一朝 · 当前东家" />
+            </div>
+            <div class="field">
+              <label>公司名称</label>
+              <input type="text" id="dynCompanyInput" class="input" placeholder="公司简称" />
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>岗位 / 职级</label>
+              <input type="text" id="dynRoleInput" class="input" />
+            </div>
+            <div class="field">
+              <label>入职日期</label>
+              <input type="date" id="dynStartInput" class="input" />
+            </div>
+            <div class="field">
+              <label>离职日期（在职留空）</label>
+              <input type="date" id="dynEndInput" class="input" />
+            </div>
+          </div>
+
+          <div class="field mb-12">
+            <label>
+              <span>🧩 本朝工时组成模块（如 Drishti、会议、Tag 等）</span>
+              <button type="button" class="btn btn-sm" id="addWorkModuleBtn">+ 新增模块</button>
+            </label>
+            <div id="workModulesEditor"></div>
+          </div>
+
+          <div class="field mb-12">
+            <label>
+              <span>🪙 本朝工资组成项（收入 / 扣款）</span>
+              <button type="button" class="btn btn-sm" id="addSalaryFieldBtn">+ 新增薪资项</button>
+            </label>
+            <div id="salaryFieldsEditor"></div>
+          </div>
+
+          <div style="text-align:right;">
+            <button class="btn btn-primary" id="saveDynastyBtn">💾 保存本朝典制</button>
+          </div>
+        </div>
+
+        <div class="hud-card">
+          <div class="card-head">
+            <div class="card-title">📚 历朝历代全览</div>
+            <span class="card-sub">点击即可切换至对应朝代数据</span>
+          </div>
+          <div id="dynastyCardsList" class="anecdote-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. 藏书阁 · 零软件云同步 / 阿里云盘网页归档 / 坚果云 WebDAV / Excel 导出 -->
+    <section id="view-vault" class="view-section">
+      <div class="dash-grid-equal">
+        <!-- 左：GitHub / Gitee 私有 Gist 跨端实时同步 + 端到端 AES-256 加密锁 -->
+        <div class="hud-card">
+          <div class="card-head">
+            <div class="card-title">☁️ 私有 Gist 跨端实时同步（端到端加密）</div>
+            <span class="tag-badge" id="cryptoStatusBadge">🔒 AES-256 加密锁</span>
+          </div>
+          <p class="small muted mb-12">
+            <strong>最适合不能装软件的工作电脑：</strong>配合你的 <strong>Gitee 码云</strong> 或 GitHub 私人令牌（仅勾选 <code>gist</code> 权限），设置下方<strong>端到端加密密码</strong>后，数据离开浏览器前即被锁死为 AES-256 密文，云端平台与任何人都只能看到乱码。
+          </p>
+          <div class="field-row">
+            <div class="field">
+              <label>云端平台（国内推荐 Gitee）</label>
+              <select id="gistProviderSelect" class="input">
+                <option value="gitee">Gitee 码云 Gist（国内直连秒同步）</option>
+                <option value="github">GitHub Gist</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>私人令牌 (Token，仅需 gist 权限)</label>
+              <input type="password" id="gistTokenInput" class="input" placeholder="粘贴 Gitee 或 GitHub Token" />
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>🔒 端到端加密密码（强烈建议设置）</label>
+              <input type="password" id="syncPasswordInput" class="input" placeholder="仅自己知道的密码，换设备需填相同密码" />
+            </div>
+            <div class="field">
+              <label>Gist ID</label>
+              <input type="text" id="gistIdInput" class="input mono" placeholder="点「自动新建私有 Gist」自动生成" />
+            </div>
+          </div>
+          <div class="field mb-12">
+            <label>设备配对码 (WA1-...，含平台/Token/Gist ID/加密锁)</label>
+            <input type="text" id="pairCodeInput" class="input mono" placeholder="在新设备粘贴 WA1- 配对码即可一键配齐" />
+          </div>
+          <div class="flex-gap">
+            <button class="btn btn-primary" id="gistSyncNowBtn">🔄 立即加密双向同步</button>
+            <button class="btn" id="gistCreateBtn">✨ 自动新建私有 Gist</button>
+            <button class="btn" id="exportPairCodeBtn">🔑 复制 WA1- 配对码</button>
+            <button class="btn" id="importPairCodeBtn">📲 导入配对码</button>
+          </div>
+        </div>
+
+        <!-- 右：Excel 导出与数据备份恢复 -->
+        <div class="hud-card">
+          <div class="card-head">
+            <div class="card-title">📊 一键导出 Excel 与数据备份</div>
+            <span class="tag-badge">离线可导 · 永久可读</span>
+          </div>
+          <p class="small muted mb-12">
+            随时可一键导出标准 <strong>5-Sheet Excel (.xlsx)</strong>（含公式、周报、月报俸禄、年终大典）用于查看或存档，也可导出/导入 <strong>JSON 全量数据包</strong> 迁移数据。
+          </p>
+          <div class="flex-gap mb-12">
+            <button class="btn btn-primary" id="vaultExportXlsxBtn">📊 导出完整 5-Sheet Excel (.xlsx)</button>
+            <button class="btn" id="exportJsonBtn">📦 导出完整 JSON 备份</button>
+            <label class="btn" style="cursor:pointer;">
+              📥 导入 JSON 恢复/合并
+              <input type="file" id="importJsonInput" accept=".json,application/json" style="display:none;" />
+            </label>
+          </div>
+
+          <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
+
+          <details>
+            <summary class="small" style="cursor:pointer;color:var(--accent);font-weight:600;">
+              💻 个人电脑扩展：本地同步文件夹自动直写（仅限装有同步盘客户端的电脑）
+            </summary>
+            <div class="mt-8">
+              <div class="flex-gap mb-12">
+                <button class="btn btn-sm" id="bindSyncFolderBtn">📁 绑定本地同步文件夹</button>
+                <button class="btn btn-sm" id="writeSyncFolderNowBtn">⬆️ 立即写入同步文件</button>
+                <button class="btn btn-sm" id="readSyncFolderNowBtn">⬇️ 从同步文件读取合并</button>
+              </div>
+              <div class="small muted mono" id="localFolderStatus">未绑定本地同步文件夹</div>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <!-- 坚果云 / Alist WebDAV 直连面板（零软件支持 Cloudflare Worker 代理） -->
+      <div class="hud-card mt-12">
+        <div class="card-head">
+          <div class="card-title">🔌 坚果云 / Alist WebDAV 浏览器直连（零电脑软件方案）</div>
+          <button class="btn btn-sm" id="copyWorkerCodeBtn">📋 复制 Cloudflare 免费中转代码</button>
+        </div>
+        <p class="small muted mb-12">
+          想在<strong>不装任何电脑软件</strong>的前提下自动直连<strong>坚果云 WebDAV</strong>（<code>https://dav.jianguoyun.com/dav/打工人本纪/data.json</code>）或阿里云盘 Alist？由于浏览器会拦截官网跨域请求，只需在网页上免费创建一个 18 行代码的 <strong>Cloudflare Worker</strong> 充当你的私人转发桥，把 Worker 地址填入下方「CORS 代理地址」即可全端直连！
+        </p>
+        <div class="field-row">
+          <div class="field">
+            <label>WebDAV 目标文件地址</label>
+            <input type="url" id="webdavUrlInput" class="input mono" placeholder="https://dav.jianguoyun.com/dav/打工人本纪/data.json" />
+          </div>
+          <div class="field">
+            <label>CORS 中转代理地址（坚果云必填，Alist 已开跨域可留空）</label>
+            <input type="url" id="webdavProxyInput" class="input mono" placeholder="https://你的worker名.workers.dev/?url=" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>WebDAV 账号</label>
+            <input type="text" id="webdavUserInput" class="input" placeholder="坚果云邮箱 / Alist 账号" />
+          </div>
+          <div class="field">
+            <label>应用密码</label>
+            <input type="password" id="webdavPassInput" class="input" placeholder="坚果云安全设置生成的应用密码" />
+          </div>
+        </div>
+        <div class="flex-gap">
+          <button class="btn" id="saveWebdavBtn">💾 保存配置</button>
+          <button class="btn btn-primary" id="webdavPushBtn">⬆️ 上传覆盖到 WebDAV</button>
+          <button class="btn" id="webdavPullBtn">⬇️ 从 WebDAV 拉取合并</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 手机端底部胶囊导航 -->
+  <nav class="mobile-nav" id="mobileTabs">
+    <button class="active" data-view="dashboard">🔭 观星台</button>
+    <button data-view="daily">📜 起居录</button>
+    <button data-view="reports">📑 奏折阁</button>
+    <button data-view="dynasty">👑 朝代志</button>
+    <button data-view="vault">☁️ 藏书阁</button>
+  </nav>
+
+  <div id="chartTooltip" class="chart-tooltip"></div>
+  <div id="toast" class="toast"></div>
+
+  <script src="./xlsx-export.js"></script>
+  <script src="./charts.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
